@@ -1,6 +1,17 @@
+"""Data models of the NI Rent project.
+
+Every class is a ``pydantic`` model, so data loaded from JSON is validated
+and converted to proper Python types. Most models provide a
+``from_json_file`` helper that reads a whole data file at once.
+
+Example:
+    >>> from src.models import Apartment
+    >>> apartments = Apartment.from_json_file("data/apartments.json")
+    >>> apartments["apart-polanka"].location
+    'Polanka 3a'
 """
-Data models for the apartment management system.
-"""
+
+__docformat__ = "google"
 
 import json
 from typing import Dict, List
@@ -9,8 +20,20 @@ from pydantic import BaseModel
 
 
 class Parameters(BaseModel):
-    """
-    Configuration parameters for the apartment management system.
+    """Configuration of the system: data file paths and transfer limits.
+
+    Attributes:
+        apartments_json_path (str): Path to the apartments file.
+        tenants_json_path (str): Path to the tenants file.
+        transfers_json_path (str): Path to the transfers file.
+        bills_json_path (str): Path to the bills file.
+        tenants_blacklist_json_path (str): Path to the tenant blacklist file.
+        apartment_events_json_path (str): Path to the apartment events file.
+        max_transfer_pln (float): Largest allowed single transfer in PLN.
+        max_refund_pln (float): Largest allowed refund (negative transfer) in PLN.
+
+    Example:
+        >>> params = Parameters(max_transfer_pln=5000.0)
     """
 
     apartments_json_path: str = "data/apartments.json"
@@ -25,8 +48,11 @@ class Parameters(BaseModel):
 
 
 class Room(BaseModel):
-    """
-    A room model in the apartment.
+    """A single room in an apartment.
+
+    Attributes:
+        name (str): Display name of the room.
+        area_m2 (float): Floor area in square metres.
     """
 
     name: str
@@ -34,8 +60,14 @@ class Room(BaseModel):
 
 
 class Apartment(BaseModel):
-    """
-    An apartment model containing details about the apartment and its rooms.
+    """An apartment that is rented out room by room.
+
+    Attributes:
+        key (str): Unique identifier, e.g. ``"apart-polanka"``.
+        name (str): Display name.
+        location (str): Street address.
+        area_m2 (float): Total floor area in square metres.
+        rooms (dict[str, Room]): Rooms indexed by their key.
     """
 
     key: str
@@ -46,7 +78,17 @@ class Apartment(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> Dict[str, "Apartment"]:
-        """Load apartments from a JSON file and return a dictionary of Apartment instances."""
+        """Load apartments from a JSON file.
+
+        Args:
+            file_path (str): Path to the JSON file, e.g. ``"data/apartments.json"``.
+
+        Returns:
+            dict[str, Apartment]: Apartments indexed by their key.
+
+        Raises:
+            AssertionError: If the file does not contain the expected JSON structure.
+        """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
@@ -55,8 +97,16 @@ class Apartment(BaseModel):
 
 
 class Tenant(BaseModel):
-    """
-    A tenant model in the apartment management system.
+    """A person renting a room under an agreement.
+
+    Attributes:
+        name (str): Tenant identifier, used in transfers and the blacklist.
+        apartment (str): Key of the rented apartment.
+        room (str): Key of the rented room inside the apartment.
+        rent_pln (float): Monthly rent in PLN.
+        deposit_pln (float): Required deposit in PLN.
+        date_agreement_from (str): Start of the agreement, ``YYYY-MM-DD``.
+        date_agreement_to (str): End of the agreement, ``YYYY-MM-DD``.
     """
 
     name: str
@@ -69,7 +119,17 @@ class Tenant(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> Dict[str, "Tenant"]:
-        """Load tenants from a JSON file and return a dictionary of Tenant instances."""
+        """Load tenants from a JSON file.
+
+        Args:
+            file_path (str): Path to the JSON file, e.g. ``"data/tenants.json"``.
+
+        Returns:
+            dict[str, Tenant]: Tenants indexed by their key.
+
+        Raises:
+            AssertionError: If the file does not contain the expected JSON structure.
+        """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
@@ -78,8 +138,11 @@ class Tenant(BaseModel):
 
 
 class TenantBlacklistEntry(BaseModel):
-    """
-    A blacklist entry for a tenant in the apartment management system.
+    """A tenant who should not be accepted again.
+
+    Attributes:
+        tenant (str): Tenant name.
+        reason (str): Why the tenant was blacklisted.
     """
 
     tenant: str
@@ -87,7 +150,17 @@ class TenantBlacklistEntry(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> List["TenantBlacklistEntry"]:
-        """Load tenant blacklist entries from a JSON file."""
+        """Load blacklist entries from a JSON file.
+
+        Args:
+            file_path (str): Path to the JSON file, e.g. ``"data/tenants_blacklist.json"``.
+
+        Returns:
+            list[TenantBlacklistEntry]: All blacklist entries.
+
+        Raises:
+            AssertionError: If the file does not contain the expected JSON structure.
+        """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
@@ -96,8 +169,15 @@ class TenantBlacklistEntry(BaseModel):
 
 
 class Transfer(BaseModel):
-    """
-    A transfer model representing a financial transaction in the apartment management system.
+    """A money transfer made by a tenant.
+
+    Attributes:
+        amount_pln (float): Amount in PLN; negative values are refunds.
+        date (str): Date of the transfer, ``YYYY-MM-DD``.
+        settlement_year (int | None): Year the transfer is settled against.
+        settlement_month (int | None): Month the transfer is settled against.
+        tenant (str): Key of the tenant who made the transfer.
+        type (str | None): Optional kind of payment, e.g. ``"deposit"``.
     """
 
     amount_pln: float
@@ -109,7 +189,17 @@ class Transfer(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> List["Transfer"]:
-        """Load transfers from a JSON file and return a list of Transfer instances."""
+        """Load transfers from a JSON file.
+
+        Args:
+            file_path (str): Path to the JSON file, e.g. ``"data/transfers.json"``.
+
+        Returns:
+            list[Transfer]: All transfers in file order.
+
+        Raises:
+            AssertionError: If the file does not contain the expected JSON structure.
+        """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
@@ -118,8 +208,15 @@ class Transfer(BaseModel):
 
 
 class Bill(BaseModel):
-    """
-    A bill model representing a financial obligation in the apartment management system.
+    """A bill that has to be paid for an apartment (rent, electricity, etc.).
+
+    Attributes:
+        amount_pln (float): Amount in PLN.
+        date_due (str): Payment deadline, ``YYYY-MM-DD``.
+        apartment (str): Key of the apartment the bill belongs to.
+        settlement_year (int): Year the bill is settled in.
+        settlement_month (int): Month the bill is settled in.
+        type (str): Kind of bill, e.g. ``"rent"`` or ``"electricity"``.
     """
 
     amount_pln: float
@@ -131,7 +228,17 @@ class Bill(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> List["Bill"]:
-        """Load bills from a JSON file and return a list of Bill instances."""
+        """Load bills from a JSON file.
+
+        Args:
+            file_path (str): Path to the JSON file, e.g. ``"data/bills.json"``.
+
+        Returns:
+            list[Bill]: All bills in file order.
+
+        Raises:
+            AssertionError: If the file does not contain the expected JSON structure.
+        """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)
@@ -140,9 +247,16 @@ class Bill(BaseModel):
 
 
 class ApartmentSettlement(BaseModel):
-    """
-    An apartment settlement model representing the financial summary for an apartment
-    in a given month and year.
+    """Monthly financial summary of one apartment.
+
+    Attributes:
+        key (str): Identifier in the form ``"<apartment>-<year>-<month>"``.
+        apartment (str): Key of the apartment.
+        month (int): Settlement month.
+        year (int): Settlement year.
+        total_due_pln (float): Sum of bills for the month.
+        total_transfers_pln (float): Sum of transfers received for the month.
+        balance_pln (float): Transfers minus amount due.
     """
 
     key: str
@@ -155,9 +269,16 @@ class ApartmentSettlement(BaseModel):
 
 
 class TenantSettlement(BaseModel):
-    """
-    A tenant settlement model representing the financial summary for a tenant
-    in a given month and year.
+    """Monthly financial summary of one tenant.
+
+    Attributes:
+        tenant (str): Tenant name.
+        apartment_settlement (str): Key of the related `ApartmentSettlement`.
+        month (int): Settlement month.
+        year (int): Settlement year.
+        total_due_pln (float): Tenant's share of the apartment costs.
+        total_transfers_pln (float): Sum of the tenant's transfers.
+        balance_pln (float): Transfers minus amount due.
     """
 
     tenant: str
@@ -170,8 +291,15 @@ class TenantSettlement(BaseModel):
 
 
 class ApartmentEvent(BaseModel):
-    """
-    An apartment event model representing an event or issue related to an apartment.
+    """An incident or repair reported for an apartment.
+
+    Attributes:
+        date (str): Date of the event, ``YYYY-MM-DD``.
+        apartment (str): Key of the apartment.
+        amount_pln (float | None): Cost of the event, if known.
+        tenant (str | None): Tenant responsible for the event, if any.
+        description (str): What happened.
+        solved (bool): Whether the issue has already been fixed.
     """
 
     date: str
@@ -183,7 +311,17 @@ class ApartmentEvent(BaseModel):
 
     @staticmethod
     def from_json_file(file_path: str) -> List["ApartmentEvent"]:
-        """Load apartment events from a JSON file."""
+        """Load apartment events from a JSON file.
+
+        Args:
+            file_path (str): Path to the JSON file, e.g. ``"data/apartment_events.json"``.
+
+        Returns:
+            list[ApartmentEvent]: All events in file order.
+
+        Raises:
+            AssertionError: If the file does not contain the expected JSON structure.
+        """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
             data = json.load(file)

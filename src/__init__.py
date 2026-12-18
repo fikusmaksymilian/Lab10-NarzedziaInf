@@ -46,4 +46,6 @@ Authors
 ------
 Łukasz Kułacz - initial implementation, testing, documentation
 
+Maksymilian Fikus - bug fixes, API documentation (docstrings, usage examples)
+
 """
