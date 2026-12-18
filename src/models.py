@@ -88,6 +88,11 @@ class Apartment(BaseModel):
 
         Raises:
             AssertionError: If the file does not contain the expected JSON structure.
+
+        Example:
+            >>> apartments = Apartment.from_json_file("data/apartments.json")
+            >>> list(apartments)
+            ['apart-polanka']
         """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
@@ -129,6 +134,11 @@ class Tenant(BaseModel):
 
         Raises:
             AssertionError: If the file does not contain the expected JSON structure.
+
+        Example:
+            >>> tenants = Tenant.from_json_file("data/tenants.json")
+            >>> list(tenants)
+            ['tenant-1', 'tenant-2', 'tenant-3']
         """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
@@ -160,6 +170,11 @@ class TenantBlacklistEntry(BaseModel):
 
         Raises:
             AssertionError: If the file does not contain the expected JSON structure.
+
+        Example:
+            >>> blacklist = TenantBlacklistEntry.from_json_file("data/tenants_blacklist.json")
+            >>> len(blacklist)
+            1
         """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
@@ -199,6 +214,11 @@ class Transfer(BaseModel):
 
         Raises:
             AssertionError: If the file does not contain the expected JSON structure.
+
+        Example:
+            >>> transfers = Transfer.from_json_file("data/transfers.json")
+            >>> len(transfers)
+            3
         """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
@@ -238,6 +258,11 @@ class Bill(BaseModel):
 
         Raises:
             AssertionError: If the file does not contain the expected JSON structure.
+
+        Example:
+            >>> bills = Bill.from_json_file("data/bills.json")
+            >>> len(bills)
+            3
         """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
@@ -321,6 +346,11 @@ class ApartmentEvent(BaseModel):
 
         Raises:
             AssertionError: If the file does not contain the expected JSON structure.
+
+        Example:
+            >>> events = ApartmentEvent.from_json_file("data/apartment_events.json")
+            >>> len(events)
+            3
         """
         data = None
         with open(file_path, "r", encoding="utf-8") as file:
